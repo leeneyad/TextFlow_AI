@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+.streamlit/secrets.toml
+*.pyc
+
+.pytest_cache/
+.env.*
+!.env.example
+
+evaluation_results/human_review.csv
+evaluation_results/review_key.json
+evaluation_results/checkpoint.tmp
