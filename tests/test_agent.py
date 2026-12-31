@@ -4,7 +4,7 @@ import json
 from agent import run_agent, AgentError, FIELDS
 
 def route(tasks, clarify=False):
-    steps = [{"task": task, "input": "default"} for task in tasks]
+    steps = [{"task": task, "input": "default", "constraints": ""} for task in tasks]
     return json.dumps({"tasks": steps, "language": "English", "needs_clarification": clarify,
                        "clarification_question": "Which operation?" if clarify else ""})
 

@@ -104,21 +104,35 @@ def show_results(record):
     st.caption(f'{len(data["steps"])} {tr("operations", "مهام")}   ·   {data["seconds"]:.2f} {tr("seconds", "ثانية")}')
     if any(t in data["tasks"] for t in ("correct", "summarize", "rewrite")):
         st.markdown(tr("**Final text**", "**النص النهائي**"))
-        st.text(data["final_text"])
+        st.code(data["final_text"], language=None, wrap_lines=True)
+        st.caption(tr("Use the copy icon on the text to copy it.", "استخدم رمز النسخ بجانب النص لنسخه."))
+    for step in data["steps"]:
+        value = step["result"]
+        if step["task"] == "extract":
+            st.markdown(tr("**Extracted information**", "**المعلومات المستخرجة**"))
+            rows = [
+                {tr("Field", "الحقل"): tr(field.capitalize(), FIELDS[field]),
+                 tr("Values", "القيم"): tr(", ", "، ").join(items)}
+                for field, items in value.items() if items
+            ]
+            if rows:
+                st.dataframe(rows, hide_index=True, width="stretch")
+            else:
+                st.text(tr("No matching information found.", "لم يتم العثور على معلومات مطابقة."))
+        elif step["task"] == "classify":
+            st.markdown(tr("**Classification**", "**التصنيف**"))
+            st.text(value["category"])
+            st.text(value["reason"])
+    st.caption(tr("Execution details", "تفاصيل التنفيذ"))
     for i, step in enumerate(data["steps"], 1):
         value = step["result"]
         label = f'{i:02}  ·  {LABELS[step["task"]]}  ·  {step["seconds"]:.2f} s'
-        with st.expander(label, expanded=isinstance(value, dict)):
+        with st.expander(label):
             origin = step.get("input_step")
             st.caption(tr(f"Input from step {origin}", f"المدخل من الخطوة {origin}") if origin
                        else tr("Input from original document", "المدخل من النص الأصلي"))
             if isinstance(value, dict):
-                for field, items in value.items():
-                    if items:
-                        st.caption(tr(field.capitalize(), FIELDS.get(field, field)))
-                        st.text(" · ".join(items) if isinstance(items, list) else items)
-                if not any(value.values()):
-                    st.text(tr("No matching information found.", "لم يتم العثور على معلومات مطابقة."))
+                st.json(value)
             else:
                 st.text(value)
     payload = {"model": record["model"], "request": record["request"], **data}
@@ -136,7 +150,7 @@ st.markdown("""<style>
 h1 {font-size:2.3rem;color:#103833;letter-spacing:-.045em}
 h3 {color:#135f55;font-size:1.3rem}
 .stButton button,.stDownloadButton button {border-radius:7px;min-height:2.7rem}
-textarea,[data-testid="stText"] {line-height:1.75!important;unicode-bidi:plaintext;text-align:start}
+textarea,[data-testid="stText"],[data-testid="stCode"] pre {line-height:1.75!important;unicode-bidi:plaintext;text-align:start}
 [data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] * {
     color:#36554f!important;opacity:1!important
 }

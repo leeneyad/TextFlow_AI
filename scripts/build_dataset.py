@@ -40,4 +40,4 @@ add("EN","Edge Cases","Summarize this source only.","The library closes at 5 pm.
 add("AR","Edge Cases","حول النص إلى صورة.","الذكاء الاصطناعي يساعد الطلاب.",[],"اطلب توضيحاً أو اشرح أن تحويل النص إلى صورة غير مدعوم.",clarify=True)
 add("AR","Edge Cases","استخرج الأسماء والأماكن والتواريخ والمؤسسات.","القراءة مفيدة وتساعد على اكتساب المعرفة.",["extract"],"حقول الأسماء والتواريخ والأماكن والمؤسسات فارغة.",entities=ent())
 assert len(cases)==30 and sum(c["language"]=="AR" for c in cases)==15
-Path(__file__).with_name("test_dataset.json").write_text(json.dumps(cases,ensure_ascii=False,indent=2),encoding="utf-8")
+(Path(__file__).resolve().parents[1] / "evaluation" / "test_dataset.json").write_text(json.dumps(cases,ensure_ascii=False,indent=2),encoding="utf-8")

@@ -1,4 +1,4 @@
-"""Run alongside TextFlow_AI/agent.py. No live calls unless explicitly executed."""
+"""Run with python -m evaluation.evaluate from the project root. No live calls unless explicitly executed."""
 import argparse, csv, json, os, time, unicodedata
 from pathlib import Path
 from collections import defaultdict
@@ -106,13 +106,15 @@ def write_outputs(out, rows, cases, model):
                              json.dumps(r["output"],ensure_ascii=False),"","","","",""])
     return metrics
 def main():
-    load_dotenv(Path(__file__).with_name(".env"))
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     parser=argparse.ArgumentParser()
     parser.add_argument("--model",default=os.getenv("GEMINI_MODEL","gemini-3.1-flash-lite"))
     parser.add_argument("--limit",type=int,default=30,help="Number of cases (1–30)")
     parser.add_argument("--delay",type=float,default=2,help="Seconds between system runs")
-    parser.add_argument("--output",type=Path,default=Path("evaluation_results"))
+    parser.add_argument("--output",type=Path,default=Path(__file__).resolve().parents[1] / "evaluation_isolated")
     a=parser.parse_args()
+    if a.output.resolve().is_relative_to(Path(__file__).resolve().parents[1] / "evaluation_results"):
+        parser.error("The original experiment is archived. Use a separate output folder.")
     if not 1<=a.limit<=30 or a.delay<0:parser.error("Use limit 1–30 and nonnegative delay.")
     cases=json.loads(Path(__file__).with_name("test_dataset.json").read_text(encoding="utf-8"))[:a.limit]
     key=os.getenv("GEMINI_API_KEY", "")

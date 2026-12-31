@@ -51,7 +51,7 @@ def score(folder):
 
 
 if __name__ == "__main__":
-    folder = ROOT / "evaluation_results"
+    folder = ROOT.parent / "evaluation_isolated"
     rows = json.loads((folder / "raw_results.json").read_text(encoding="utf8"))
     cases = {c["id"]: c for c in json.loads((ROOT / "test_dataset.json").read_text(encoding="utf8"))}
     if len(rows) != 2 * len(cases):

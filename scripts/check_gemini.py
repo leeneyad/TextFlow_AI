@@ -7,7 +7,7 @@ from google.genai import errors
 
 
 def main():
-    load_dotenv(Path(__file__).with_name(".env"))
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     key = os.getenv("GEMINI_API_KEY", "").strip()
     model = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
     if not key:

@@ -4,7 +4,7 @@ import json
 import pytest
 
 from agent import AgentError, FIELDS, run_agent
-from test_agent import FakeBackend, route
+from tests.test_agent import FakeBackend, route
 
 
 @pytest.mark.parametrize("version, origin", [("default", 0), ("original", 0), ("summarize", 1)])

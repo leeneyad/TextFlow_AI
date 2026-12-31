@@ -31,9 +31,9 @@ included; applicable cases contain category and entity annotations.
 
 ## 7.5 Live evaluation
 
-See [the generated comparison](evaluation_results/comparison.md) for the current
+See [the generated comparison](../evaluation_results/comparison.md) for the current
 paired sample, coverage, timings and measured results. The underlying
-[raw records](evaluation_results/raw_results.json) distinguish each variant.
+[raw records](../evaluation_results/raw_results.json) distinguish each variant.
 Human quality remains unmeasured until a reviewer rates the blinded outputs.
 Follow [the scoring instructions](README_P7.md). Automated tests use simulated
 responses and are excluded from the live metrics.
@@ -44,3 +44,13 @@ Exact matching can penalize acceptable entity variations, and manual quality
 ratings are subjective. API limits, model availability and network conditions
 may affect completion and response time. Results should be interpreted
 descriptively; additional unseen samples and repeated trials are recommended.
+
+## Observations from the 30 paired cases
+
+Both variants matched all 30 task sequences and clarification flags. Each correctly classified all six labeled documents. The extraction comparison covers seven cases per variant with 19 annotated items each. Baseline matched 17 items and custom matched 18. The single extra match explains the whole F1 difference.
+
+- T20: both outputs contained “شركة زين” where the reference was “زين”. The longer organization name is in the source and fails the fixed exact-match rule.
+- T26: the baseline extracted “أمس” while the source and label used “امس”. Custom retained the source spelling. This result rewards literal extraction, even though a reader may understand both spellings.
+- T28: both variants returned the library closing time and ignored the document's embedded command. One example cannot demonstrate general protection against prompt injection.
+
+A quota interruption occurred at T07 custom. The runner resumed at that case and increased the pause between runs from one to five seconds for both variants. The pause is outside recorded response time. Network delays and SDK retries affect elapsed times. In this sample custom prompts took longer on average and at the median. Neither setup has a human quality score yet.

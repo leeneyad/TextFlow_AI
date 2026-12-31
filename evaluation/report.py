@@ -3,9 +3,9 @@ import json
 from pathlib import Path
 from statistics import median
 
-from evaluate import summarize
+from evaluation.evaluate import summarize
 
-FOLDER = Path(__file__).parent / "evaluation_results"
+FOLDER = Path(__file__).resolve().parents[1] / "evaluation_isolated"
 METRICS = [
     ("Completed runs", "completed"),
     ("Execution success (%)", "execution_success_pct"),
@@ -65,7 +65,7 @@ def report(folder):
                      f"category {r['category_correct']} · entity match {r['entity_exact']}")
     if not issues:
         lines.append("No automated mismatches among stored runs so far.")
-    lines += ["", "## Human assessment", "", "Run review.py to calculate scores from human ratings. "
+    lines += ["", "## Human assessment", "", "Run python -m evaluation.review to calculate scores from human ratings. "
               "Blank ratings are missing observations and never count as zero."]
     (folder / "comparison.md").write_text("\n".join(lines), encoding="utf8")
 

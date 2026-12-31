@@ -1,5 +1,6 @@
 """Model-independent controller, with validated routing and structured outputs."""
 import json
+import re
 import time
 from prompts import SYSTEM, TASKS, CATEGORIES, FIELDS, ROUTER, PROMPTS
 
@@ -16,13 +17,38 @@ def obj(raw):
     return data
 
 TRANSFORMS = ("correct", "rewrite", "summarize")
+
+# Reject generated entity sections instead of silently cutting off a user's text.
+ENTITY_LABEL = re.compile(
+    r"^\s*(?:[-*•#]+\s*)?(?:extracted entities|entities|names|dates|organizations|"
+    r"locations|keywords|الكيانات(?: المستخرجة)?|الأسماء|التواريخ|المؤسسات|الأماكن)\s*[:：]",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def plain_text(text):
+    """Remove paired bold markers in generated prose, preserving literal expressions."""
+    return re.sub(r"(?<!\*)\*\*([^\n*]+)\*\*(?!\*)", r"\1", text.strip())
+
+
+def validate_transform(raw, source):
+    text = plain_text(raw)
+    # A labeled form in the original may be legitimate text to correct or rewrite.
+    if ENTITY_LABEL.search(text) and not ENTITY_LABEL.search(plain_text(source)):
+        raise AgentError("The response mixed extracted fields into the text. Please retry.")
+    if not text.strip():
+        raise AgentError("Empty transformed text. Please retry.")
+    return text
+
+
 STEP_SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "task": {"type": "STRING", "enum": list(TASKS)},
+        "constraints": {"type": "STRING"},
         "input": {"type": "STRING", "enum": ["default", "original", *TRANSFORMS]},
     },
-    "required": ["task", "input"],
+    "required": ["task", "input", "constraints"],
 }
 
 
@@ -35,6 +61,13 @@ def build_plan(tasks):
         if not isinstance(step, dict) or step.get("task") not in TASKS:
             raise AgentError("Invalid task in plan.")
         task = step["task"]
+        constraints = step.get("constraints")
+        if not isinstance(constraints, str) or len(constraints) > 2000:
+            raise AgentError("Invalid task constraints. Please retry.")
+        if task in TRANSFORMS and re.search(
+            r"\b(?:extract|classify)\b|(?:^|\s)و?(?:استخرج|صنف|صنّف)\s", constraints, re.I
+        ):
+            raise AgentError("The plan mixed multiple operations in one step. Please retry.")
         name = step.get("input")
         if name == "default":
             input_step = working if task in TRANSFORMS else 0
@@ -42,7 +75,7 @@ def build_plan(tasks):
             input_step = latest[name]
         else:
             raise AgentError("The requested text version is unavailable. Please clarify the order.")
-        plan.append((task, input_step))
+        plan.append((task, input_step, constraints.strip()))
         if task in TRANSFORMS:
             latest[task] = working = position
     return plan
@@ -115,11 +148,11 @@ def run_agent(backend, request, source):
     versions = {0: source}
     working = source
     steps = []
-    for position, (task, input_step) in enumerate(plan, 1):
+    for position, (task, input_step, constraints) in enumerate(plan, 1):
         tick = time.perf_counter()
         schema = {"classify": CLASS_SCHEMA, "extract": EXTRACT_SCHEMA}.get(task)
         raw = backend.generate("Authorized operation: " + task + "\n" + PROMPTS[task],
-                               {"user_request": request, "source_text": versions[input_step]}, schema)
+                               {"constraints": constraints, "source_text": versions[input_step]}, schema)
         if not isinstance(raw, str) or not raw.strip():
             raise AgentError("Empty result for " + task + ". Please retry.")
         if task == "classify":
@@ -127,16 +160,16 @@ def run_agent(backend, request, source):
             if (result.get("category") not in CATEGORIES or
                     not isinstance(result.get("reason"), str) or not result["reason"].strip()):
                 raise AgentError("Invalid classification result.")
-            result = {k: result[k] for k in ("category", "reason")}
+            result = {"category": result["category"], "reason": plain_text(result["reason"])}
         elif task == "extract":
             result = obj(raw)
             if any(not isinstance(result.get(f), list) or
                    any(not isinstance(x, str) or not x.strip() for x in result[f]) for f in FIELDS):
                 raise AgentError("Invalid extraction result.")
-            result = {f: result[f] for f in FIELDS}
+            result = {f: [plain_text(x) for x in result[f]] for f in FIELDS}
         else:
-            result = raw.strip()
+            result = validate_transform(raw, versions[input_step])
             versions[position] = working = result
         steps.append({"task": task, "input_step": input_step, "result": result, "seconds": round(time.perf_counter()-tick, 3)})
-    return {"tasks": [task for task, _ in plan], "language": language, "clarification": None,
+    return {"tasks": [step["task"] for step in steps], "language": language, "clarification": None,
             "final_text": working, "steps": steps, "seconds": round(time.perf_counter()-start, 3)}

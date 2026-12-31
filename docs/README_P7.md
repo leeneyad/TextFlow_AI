@@ -1,15 +1,15 @@
 # TextFlow AI evaluation
 
-Run these commands from the TextFlow_AI project in PowerShell. The live command reads the local .env and resumes stored cases in evaluation_results. It sends the synthetic dataset to Gemini and consumes API quota. For a fresh independent experiment, use a separate output folder. Keep the model, dataset, environment and prompts fixed within one experiment.
+Run these commands from the TextFlow_AI project in PowerShell. The live command reads the local .env and resumes stored cases in evaluation_isolated. It sends the synthetic dataset to Gemini and consumes API quota. For a fresh independent experiment, use a separate output folder. Keep the model, dataset, environment and prompts fixed within one experiment.
 
 ```powershell
 .\.venv\Scripts\python -m pytest -q
-.\.venv\Scripts\python evaluate.py --delay 5
-.\.venv\Scripts\python report.py
-.\.venv\Scripts\python review.py
+.\.venv\Scripts\python -m evaluation.evaluate --delay 5
+.\.venv\Scripts\python -m evaluation.report
+.\.venv\Scripts\python -m evaluation.review
 ```
 
-The report and review commands use the default evaluation_results folder and are offline. Run review.py after the experiment to generate the blinded CSV, then again after human scoring. Keep review_key.json separate from the reviewer. Enter integer ratings in the four criterion columns, save as comma-separated UTF-8 CSV and keep IDs unchanged. The scorer rejects incomplete rows and duplicate IDs. Only share human_review.csv with a reviewer. The unblinded review_template.csv is regenerated at checkpoints.
+The report and review commands use the default evaluation_isolated folder and are offline. Run the review command after the experiment to generate the blinded CSV, then again after human scoring. Keep review_key.json separate from the reviewer. Enter integer ratings in the four criterion columns, save as comma-separated UTF-8 CSV and keep IDs unchanged. The scorer rejects incomplete rows and duplicate IDs. Only share human_review.csv with a reviewer. The unblinded review_template.csv is regenerated at checkpoints.
 
 A run makes one routing request and one per operation. Temporary provider failures allow up to three attempts per call. Quota or access errors pause the experiment and go to interruptions.log. Interrupted runs can restart from routing. Retain the log and report interruption counts. A quota pause is excluded from completed comparisons. The task-routing metric checks the ordered operations and clarification flag, not version references. Tests for input selection are separate.
 

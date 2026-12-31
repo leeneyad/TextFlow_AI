@@ -11,3 +11,19 @@ __pycache__/
 evaluation_results/human_review.csv
 evaluation_results/review_key.json
 evaluation_results/checkpoint.tmp
+
+evaluation_isolated/human_review.csv
+evaluation_isolated/review_key.json
+evaluation_isolated/checkpoint.tmp
+
+# Private scratch scripts previously stored in the Python cache
+/scripts/local/
+
+# Local exercises, screenshots, and run artifacts
+/.vscode/
+/TextFlow_Learning/
+/previews/
+/evaluation_isolated/
+/evaluation_results/*.log
+/evaluation_results/*.csv
+/evaluation_results/human_scores.json

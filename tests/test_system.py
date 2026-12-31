@@ -8,10 +8,10 @@ import pytest
 from google.genai.errors import APIError
 
 from agent import GeminiBackend, run_agent, FIELDS
-from evaluate import counts, evaluate_case, summarize
+from evaluation.evaluate import counts, evaluate_case, summarize
 from exports import result_text
-from review import prepare, score
-from test_agent import FakeBackend, route
+from evaluation.review import prepare, score
+from tests.test_agent import FakeBackend, route
 
 
 @pytest.mark.parametrize("codes", [[503, 200], [503, 503, 503], [429], [403]])
@@ -77,7 +77,7 @@ def test_blind_ratings(tmp_path):
 
 
 def test_dataset_balance():
-    cases = json.loads(Path(__file__).with_name("test_dataset.json").read_text(encoding="utf8"))
+    cases = json.loads((Path(__file__).resolve().parents[1] / "evaluation" / "test_dataset.json").read_text(encoding="utf8"))
     assert len({c["id"] for c in cases}) == len(cases) == 30
     for language in ("AR", "EN"):
         assert sum(c["language"] == language for c in cases) == 15
@@ -86,8 +86,8 @@ def test_dataset_balance():
 def test_full_evaluation_pipeline_offline(variant):
     """The answers here are scripted from labels. Never report them as measured scores."""
     from unittest.mock import Mock
-    from evaluate import Baseline, write_outputs
-    cases = json.loads(Path(__file__).with_name("test_dataset.json").read_text(encoding="utf8"))
+    from evaluation.evaluate import Baseline, write_outputs
+    cases = json.loads((Path(__file__).resolve().parents[1] / "evaluation" / "test_dataset.json").read_text(encoding="utf8"))
     backend_type = Baseline if variant == "baseline" else GeminiBackend
     backend = backend_type.__new__(backend_type)
     backend.client = Mock()
